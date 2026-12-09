@@ -15,6 +15,7 @@ WordQuest is a jumbled-words vocabulary game for students in Grades 6–8. Every
 - **Speed Round:** 60 seconds, meaning as the clue.
 - **Word Library:** all 150 words, searchable and filterable by level.
 - **My Progress:** XP, stars and 12 badges.
+- **Certificates:** one for each level (all 50 words learned) and a WordQuest Champion certificate (all 150), with the student's name, date and QR code. Download as a picture or print.
 
 ## Privacy
 

@@ -168,6 +168,17 @@ footer{background:var(--navy);color:#fff;border-top:4px solid var(--gold)}
 .footin a{color:var(--gold);font-weight:800}
 .trust{font-size:.85rem;opacity:.85}
 .hide{display:none!important}
+.certs{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.cert{text-align:center;padding:16px;border-radius:14px;background:#fff;border:2px solid #cfd8f3;display:flex;flex-direction:column;gap:8px;align-items:center}
+.cert.on{border-color:var(--gold);background:var(--goldS)}
+.cert .ic{font-size:2rem}
+.cert b{color:var(--navy);font-family:"Baloo 2";font-size:1.05rem}
+.certbox{max-width:900px;margin:0 auto}
+.certbox canvas{width:100%;height:auto;border-radius:10px;box-shadow:0 8px 24px rgba(11,42,134,.15);display:block;margin:14px 0}
+.namein{font:inherit;font-size:1.1rem;padding:11px 14px;border-radius:12px;border:2px solid #cfd8f3;min-height:46px;flex:1;min-width:220px}
+#printCert{display:none}
+@media print{body>*:not(#printCert){display:none!important}#printCert{display:block!important}#printCert img{width:100%}@page{size:A4 landscape;margin:8mm}}
+@media (max-width:820px){.certs{grid-template-columns:1fr 1fr}}
 .toast{opacity:0;visibility:hidden;position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--navy);color:#fff;border:3px solid var(--gold);padding:12px 20px;border-radius:14px;font-weight:800;transition:transform .3s;z-index:50;max-width:90vw;text-align:center}
 .toast.show{opacity:1;visibility:visible;transform:translateX(-50%) translateY(0)}
 @media (max-width:820px){
@@ -218,6 +229,7 @@ footer{background:var(--navy);color:#fff;border-top:4px solid var(--gold)}
   <div>Scan to follow LearnwithNitin on Facebook<br><a href="https://www.facebook.com/LearnwithNJ/" target="_blank" rel="noopener">facebook.com/LearnwithNJ</a></div>
  </div>
 </div></footer>
+<div id="printCert"><img id="printImg" alt="Certificate"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -277,7 +289,7 @@ function checkBadges(){BADGES.forEach(b=>{if(!P.badges[b.id]&&b.t()){P.badges[b.
 let cleanup=null;
 function go(view,arg){if(cleanup){cleanup();cleanup=null}
  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.go===view));
- ({home,level,speed,library,progress})[view](arg);window.scrollTo(0,0)}
+ ({home,level,speed,library,progress,certView})[view](arg);window.scrollTo(0,0)}
 
 /* ---------- home ---------- */
 function home(){
@@ -391,7 +403,8 @@ function summary(){const max=G.res.reduce((a,r)=>a+r.max,0);const got=G.res.redu
  <h3>Words in this stage</h3><div class="reviewlist">${items.map((x,i)=>`<div>${res[i]?.ok?"✅":"🔁"} <b>${esc(x.w)}</b>: ${esc(x.m)}</div>`).join("")}</div>
  <div class="row" style="justify-content:center"><button class="btn soft" onclick="play('${lvl}',${k})">Play again</button>
  ${k<4?`<button class="btn gold" onclick="play('${lvl}',${k+1})">Next stage →</button>`:`<button class="btn gold" data-go="home">Choose a level</button>`}
- <button class="btn" onclick="go('level','${lvl}')">All stages</button></div></div>`;
+ <button class="btn" onclick="go('level','${lvl}')">All stages</button></div>
+ ${solvedIn(lvl)>=50?`<div class="clue" style="margin-top:18px">🎓 You've learned all 50 ${L.name} words! <button class="btn gold" style="margin-left:8px" onclick="certView('${lvl}')">Get your certificate</button></div>`:""}</div>`;
  window.scrollTo(0,0)}
 
 /* ---------- speed round ---------- */
@@ -452,8 +465,73 @@ function progress(){const t=totalSolved();const stars=Object.values(P.stars).red
  <div class="card stat"><div class="big">${stars}</div><div class="muted">of 45 stars</div></div><div class="card stat"><div class="big">${P.clean}</div><div class="muted">no-hint solves</div></div></div>
  <div class="card"><h3>Levels</h3>${LEVELS.map(L=>{const n=solvedIn(L.id);return `<div style="margin:10px 0"><div class="row"><b>${L.name}</b><span class="spacer"></span><span class="muted">${n}/50 · ${[0,1,2,3,4].map(k=>starsHTML(P.stars[L.id+":"+k]||0)).join(" ")}</span></div><div class="bar"><i style="width:${n*2}%"></i></div></div>`}).join("")}</div>
  <h3 style="margin-top:22px">Badges</h3><div class="badges">${BADGES.map(b=>`<div class="badge ${P.badges[b.id]?"on":""}"><div class="ic">${b.ic}</div><b>${b.n}</b><small>${b.d}</small></div>`).join("")}</div>
+ <h3 style="margin-top:22px">🎓 Certificates</h3><p class="muted">Learn every word in a level to unlock its certificate. Learn all 150 to become a WordQuest Champion.</p>
+ <div class="certs">${CERTS.map(c=>{const n=c.have();const ok=n>=c.need;return `<div class="cert ${ok?"on":""}"><div class="ic">${ok?"🎓":"🔒"}</div><b>${c.title}</b><small class="muted">${ok?"Unlocked!":n+" / "+c.need+" words"}</small><button class="btn ${ok?"gold":"soft"}" ${ok?"":"disabled"} onclick="certView('${c.id}')">${ok?"Get certificate":"Locked"}</button></div>`}).join("")}</div>
  <div class="card" style="margin-top:22px"><h3>Start over</h3><p class="muted">This clears XP, stars and badges on this device.</p><button class="btn soft" id="rst">Reset my progress</button></div>`;
  $("#rst").onclick=function(){if(this.dataset.c){P=blank();save();toast("Progress reset");progress()}else{this.dataset.c=1;this.textContent="Tap again to confirm reset";this.style.background="#f9dedc";this.style.color="var(--bad)"}}}
+
+
+/* ---------- certificates ---------- */
+const CERTS=[
+ {id:"beginner",title:"Beginner Certificate",need:50,have:()=>solvedIn("beginner"),line:"for completing the Beginner level of WordQuest",sub:"and learning 50 powerful English words"},
+ {id:"intermediate",title:"Intermediate Certificate",need:50,have:()=>solvedIn("intermediate"),line:"for completing the Intermediate level of WordQuest",sub:"and learning 50 advanced English words"},
+ {id:"advanced",title:"Advanced Certificate",need:50,have:()=>solvedIn("advanced"),line:"for completing the Advanced level of WordQuest",sub:"and mastering 50 senior-level English words"},
+ {id:"champion",title:"WordQuest Champion",need:150,have:()=>totalSolved(),line:"for completing all three levels of WordQuest",sub:"and learning all 150 advanced English words"}];
+function certView(id){if(cleanup){cleanup();cleanup=null}
+ const c=CERTS.find(x=>x.id===id);if(!c||c.have()<c.need){toast("Learn all the words in this level first!");return}
+ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.go==="progress"));
+ $("#app").innerHTML=`<div class="certbox"><div class="row"><button class="btn soft" data-go="progress">← My Progress</button></div>
+ <h2 style="margin-top:16px">🎓 ${c.title}</h2>
+ <div class="row"><input class="namein" id="cname" maxlength="40" placeholder="Type your full name" aria-label="Your name for the certificate" value="${esc(P.name||"")}"><button class="btn gold" id="cdl">⬇ Download</button><button class="btn" id="cpr">🖨 Print</button></div>
+ <canvas id="cv" width="1600" height="1131" aria-label="Certificate preview"></canvas>
+ <p class="muted" style="font-size:.9rem">Tip: type your name exactly as you want it printed. Download saves a picture you can share on WhatsApp or print later.</p></div>`;
+ window.scrollTo(0,0);
+ let t;$("#cname").addEventListener("input",e=>{P.name=e.target.value;clearTimeout(t);t=setTimeout(()=>{save();drawCert(c)},200)});
+ $("#cdl").onclick=()=>certDownload(c);$("#cpr").onclick=()=>certPrint(c);
+ drawCert(c)}
+let IMG={};
+function loadImg(k,src){return IMG[k]?Promise.resolve(IMG[k]):new Promise(r=>{const i=new Image();i.onload=()=>{IMG[k]=i;r(i)};i.onerror=()=>r(null);i.src=src})}
+async function drawCert(c){const cv=$("#cv");if(!cv)return;const x=cv.getContext("2d");const W=1600,H=1131;
+ try{await Promise.all(['800 60px "Baloo 2"','700 40px "Baloo 2"','400 30px Nunito','700 30px Nunito','800 30px Nunito'].map(f=>document.fonts.load(f)))}catch(e){}
+ const logoSrc=(getComputedStyle(document.documentElement).getPropertyValue("--logo").match(/url\(["']?(.*?)["']?\)$/)||[])[1];
+ const qrSvg=document.querySelector(".qr svg");const qrSrc=qrSvg?"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new XMLSerializer().serializeToString(qrSvg).replace("<svg",'<svg width="330" height="330"')):null;
+ const [logo,qr]=await Promise.all([logoSrc?loadImg("logo",logoSrc):null,qrSrc?loadImg("qr",qrSrc):null]);
+ const B='"Baloo 2", Nunito, sans-serif',N='Nunito, sans-serif';
+ x.fillStyle="#fbf6ea";x.fillRect(0,0,W,H);
+ x.fillStyle="#0b2a86";x.fillRect(0,0,W,26);x.fillRect(0,H-26,W,26);x.fillRect(0,0,26,H);x.fillRect(W-26,0,26,H);
+ x.strokeStyle="#fbb90b";x.lineWidth=8;x.strokeRect(44,44,W-88,H-88);
+ x.strokeStyle="#0b2a86";x.lineWidth=2;x.strokeRect(60,60,W-120,H-120);
+ // corner diamonds
+ x.fillStyle="#fbb90b";[[60,60],[W-60,60],[60,H-60],[W-60,H-60]].forEach(([a,b])=>{x.save();x.translate(a,b);x.rotate(Math.PI/4);x.fillRect(-12,-12,24,24);x.restore()});
+ // logo
+ const cx=W/2,ly=175,lr=88;x.beginPath();x.arc(cx,ly,lr+8,0,7);x.fillStyle="#fbb90b";x.fill();x.beginPath();x.arc(cx,ly,lr,0,7);x.fillStyle="#fff";x.fill();
+ if(logo){x.save();x.beginPath();x.arc(cx,ly,lr-4,0,7);x.clip();x.drawImage(logo,cx-lr+4,ly-lr+4,2*lr-8,2*lr-8);x.restore()}
+ x.textAlign="center";x.textBaseline="alphabetic";
+ x.fillStyle="#7a5600";x.font="800 28px "+N;x.fillText("WORDQUEST BY LEARNWITHNITIN",cx,318);
+ x.fillStyle="#0b2a86";x.font="800 82px "+B;x.fillText(c.id==="champion"?"Champion Certificate":"Certificate of Achievement",cx,405);
+ x.fillStyle="#5a6378";x.font="400 32px "+N;x.fillText("This certificate is proudly presented to",cx,470);
+ let name=(P.name||"").trim()||"Your Name";let fs=96;x.font=`800 ${fs}px ${B}`;while(x.measureText(name).width>1180&&fs>48){fs-=4;x.font=`800 ${fs}px ${B}`}
+ x.fillStyle=P.name&&P.name.trim()?"#0b2a86":"#b9c2d8";x.fillText(name,cx,585);
+ x.fillStyle="#fbb90b";x.fillRect(cx-420,610,840,6);
+ x.fillStyle="#14213d";x.font="700 36px "+N;x.fillText(c.line,cx,680);x.font="400 34px "+N;x.fillText(c.sub+".",cx,728);
+ const st=c.id==="champion"?Object.values(P.stars).reduce((a,b)=>a+b,0)+" of 45 stars":[0,1,2,3,4].reduce((a,k)=>a+(P.stars[c.id+":"+k]||0),0)+" of 15 stars";
+ x.fillStyle="#7a5600";x.font="800 30px "+N;x.fillText(`★ ${st}   ·   ${P.xp} XP earned`,cx,790);
+ // date and signature
+ const d=new Date();const ds=d.toLocaleDateString("en-IN",{day:"numeric",month:"long",year:"numeric"});
+ x.strokeStyle="#0b2a86";x.lineWidth=2;x.beginPath();x.moveTo(170,930);x.lineTo(540,930);x.moveTo(640,930);x.lineTo(1010,930);x.stroke();
+ x.fillStyle="#0b2a86";x.font="700 34px "+B;x.fillText(ds,355,918);x.font="italic 700 40px "+B;x.fillText("Nitin",825,915);
+ x.fillStyle="#5a6378";x.font="700 24px "+N;x.fillText("Date",355,965);x.fillText("Nitin, LearnwithNitin",825,965);
+ x.fillStyle="#7a5600";x.font="800 30px "+N;x.fillText("Learn • Create • Grow",590,1040);
+ // QR block
+ const qx=1190,qy=740,qs=215;x.fillStyle="#fff";x.fillRect(qx-14,qy-14,qs+28,qs+28);x.strokeStyle="#fbb90b";x.lineWidth=5;x.strokeRect(qx-14,qy-14,qs+28,qs+28);
+ if(qr)x.drawImage(qr,qx,qy,qs,qs);
+ x.fillStyle="#14213d";x.font="700 19px "+N;x.fillText("Scan to follow LearnwithNitin on Facebook",qx+qs/2,qy+qs+50);
+ x.fillStyle="#0b2a86";x.font="800 20px "+N;x.fillText("facebook.com/LearnwithNJ",qx+qs/2,qy+qs+78)}
+function certFile(c){return "WordQuest "+c.title+(P.name&&P.name.trim()?" - "+P.name.trim().replace(/[^\p{L}\p{N} ._-]/gu,""):"")+".png"}
+async function certDownload(c){if(!(P.name||"").trim()){toast("Type your name first");$("#cname").focus();return}
+ await drawCert(c);try{$("#cv").toBlob(b=>{try{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=certFile(c);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast(window.self!==window.top?"If nothing downloaded, open the game at learnwithnitin.github.io/WordQuest":"Certificate downloaded 🎉")}catch(e){toast("Download isn't allowed here. Open the game at learnwithnitin.github.io/WordQuest")}},"image/png")}catch(e){toast("Download isn't allowed here. Open the game at learnwithnitin.github.io/WordQuest")}}
+async function certPrint(c){if(!(P.name||"").trim()){toast("Type your name first");$("#cname").focus();return}
+ await drawCert(c);try{$("#printImg").src=$("#cv").toDataURL("image/png");setTimeout(()=>{try{window.print()}catch(e){toast("Printing isn't allowed here. Use Download, then print the picture.")}},150)}catch(e){toast("Printing isn't allowed here. Use Download, then print the picture.")}}
 
 $("#yr").textContent=new Date().getFullYear();
 updXP();go("home");
