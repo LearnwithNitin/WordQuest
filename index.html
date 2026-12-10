@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>/* GoatCounter event helper */function gcEvent(p,t){try{if(window.goatcounter&&goatcounter.count)goatcounter.count({path:p,title:t||p,event:true})}catch(e){}}</script>
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WordQuest · LearnwithNitin</title>
@@ -326,7 +328,7 @@ function level(id){const L=LEVELS.find(x=>x.id===id);
 
 /* ---------- play ---------- */
 let G=null;
-function play(lvl,k){if(cleanup){cleanup();cleanup=null}
+function play(lvl,k){gcEvent('wordquest-started','WordQuest stage started');if(cleanup){cleanup();cleanup=null}
  G={lvl,k,items:W[lvl].slice(k*STAGE,k*STAGE+STAGE),pos:0,res:[],score:0};
  const onKey=e=>{if(!G||!G.cur||G.cur.done)return;
   if(e.key==="Backspace"){e.preventDefault();undoLast()}
@@ -390,7 +392,7 @@ function skip(){const c=G.cur;c.done=true;const L=LEVELS.find(l=>l.id===G.lvl);G
  $("#slots").innerHTML=c.x.w.split("").map(ch=>`<span class="slot f">${ch}</span>`).join("");$("#tiles").innerHTML="";
  $("#after").innerHTML=wordCard(c.x).replace('class="wcard"','class="wcard" style="border-color:var(--gold)"')+`<div class="row" style="justify-content:center;margin-top:16px"><button class="btn gold" id="nextB" onclick="next()">${G.pos<9?"Next sentence →":"See results →"}</button></div>`;$("#nextB").focus()}
 function next(){if(G.pos<G.items.length-1){G.pos++;showItem();window.scrollTo(0,0)}else summary()}
-function summary(){const max=G.res.reduce((a,r)=>a+r.max,0);const got=G.res.reduce((a,r)=>a+(r.ok?Math.min(r.pts,r.max):0),0);const okN=G.res.filter(r=>r.ok).length;
+function summary(){gcEvent('wordquest-completed','WordQuest stage completed');const max=G.res.reduce((a,r)=>a+r.max,0);const got=G.res.reduce((a,r)=>a+(r.ok?Math.min(r.pts,r.max):0),0);const okN=G.res.filter(r=>r.ok).length;
  const pct=got/max;const stars=okN===10&&pct>=.85?3:okN>=8&&pct>=.6?2:okN>=5?1:0;
  const key=G.lvl+":"+G.k;if(stars>(P.stars[key]||0))P.stars[key]=stars;checkBadges();save();
  const L=LEVELS.find(l=>l.id===G.lvl);const lvl=G.lvl,k=G.k,res=G.res,items=G.items;
@@ -415,7 +417,7 @@ function speed(){
  <div class="speedlvls">${LEVELS.map(L=>`<button class="btn ${L.id==="advanced"?"gold":""}" onclick="speedGo('${L.id}')">${L.name}<br><small style="font-weight:600">Best: ${best(L.id)}</small></button>`).join("")}</div>
  <p class="muted">Speed Round is practice: it earns 2 XP per word and doesn't change your level progress.</p></div>`}
 let S=null;
-function speedGo(lvl){if(cleanup){cleanup();cleanup=null}
+function speedGo(lvl){gcEvent('wordquest-speed-started','WordQuest speed round started');if(cleanup){cleanup();cleanup=null}
  S={lvl,pool:shuffle(W[lvl]),i:0,score:0,t:60,timer:null};
  $("#app").innerHTML=`<div class="card" style="max-width:820px;margin:0 auto"><div class="row"><span class="chip gold">⚡ ${LEVELS.find(l=>l.id===lvl).name}</span><span class="spacer"></span><span class="timer" id="tm">60</span><span class="chip" id="sc">Score 0</span></div>
  <div class="clue" style="margin-top:14px;text-align:center" id="sClue"></div><div class="slots" id="sSlots"></div><div class="tiles" id="sTiles"></div>
@@ -434,7 +436,7 @@ function sUn(i){const c=S.c;if(c.slots[i]===null)return;c.used[c.slots[i]]=false
 function sUndo(){const c=S.c;for(let i=c.slots.length-1;i>=0;i--)if(c.slots[i]!==null){sUn(i);return}}
 function sClear(){const c=S.c;c.slots.fill(null);c.used=[];$("#sSlots").classList.remove("bad");sRender()}
 function sNext(ok){if(!ok){$("#sMsg").className="msg";$("#sMsg").textContent="Skipped: "+S.c.x.w}S.i++;sShow()}
-function sEnd(){S.over=true;clearInterval(S.timer);const {lvl,score}=S;const isBest=score>(P.speedBest[lvl]||0);if(isBest)P.speedBest[lvl]=score;P.xp+=score*2;checkBadges();save();
+function sEnd(){gcEvent('wordquest-speed-completed','WordQuest speed round completed');S.over=true;clearInterval(S.timer);const {lvl,score}=S;const isBest=score>(P.speedBest[lvl]||0);if(isBest)P.speedBest[lvl]=score;P.xp+=score*2;checkBadges();save();
  if(cleanup){cleanup();cleanup=null}
  $("#app").innerHTML=`<div class="card" style="text-align:center;max-width:620px;margin:0 auto"><h2>⏱ Time's up!</h2><div class="big">${score}</div><div class="muted">words in 60 seconds · +${score*2} XP</div>
  ${isBest&&score?'<p class="motto" style="color:var(--goldT)">🎉 New personal best!</p>':`<p class="muted">Your best: ${P.speedBest[lvl]||0}</p>`}
@@ -536,5 +538,7 @@ async function certPrint(c){if(!(P.name||"").trim()){toast("Type your name first
 $("#yr").textContent=new Date().getFullYear();
 updXP();go("home");
 </script>
+<script data-goatcounter="https://learnwithnitin.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
