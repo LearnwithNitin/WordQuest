@@ -19,7 +19,7 @@ WordQuest is a jumbled-words vocabulary game for students in Grades 6–8. Every
 
 ## Privacy
 
-No sign-up. No ads. No data collected. Progress is saved only on this device.
+No sign-up. No ads. No personal data collected; visits are counted anonymously. Progress is saved only on this device.
 
 ## Files
 
